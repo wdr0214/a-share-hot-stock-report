@@ -11,6 +11,11 @@ on:
         description: "Optional report date YYYY-MM-DD (historical dates generate a preview only)"
         required: false
         default: ""
+      test_notify:
+        description: "Test rebalance notice: send the latest rebalance with a 【测试】 prefix, without recording state"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -32,7 +37,7 @@ jobs:
         with:
           node-version: 22
       - name: Check integration
-        run: node --test integrations/wechat/test.mjs integrations/wechat/report-contract.test.mjs integrations/wechat/bridge-client.test.mjs
+        run: node --test integrations/wechat/test.mjs integrations/wechat/report-contract.test.mjs integrations/wechat/bridge-client.test.mjs integrations/wechat/notify-rebalance.test.mjs
       - name: Prepare article from today's real ETF report
         env:
           REPORT_DATE: ${{ inputs.date }}
@@ -53,5 +58,28 @@ jobs:
           if [ -d "$RUNNER_TEMP/wechat-preview" ]; then
             node integrations/wechat/cli.mjs bridge
           fi
+
+  notify-rebalance:
+    name: ETF rotation rebalance notice
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout report
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Notify on rebalance
+        env:
+          WECHAT_APP_ID: ${{ vars.WECHAT_APP_ID }}
+          WECHAT_APP_SECRET: ${{ secrets.WECHAT_APP_SECRET }}
+          WECHAT_REBALANCE_TEMPLATE_ID: ${{ vars.WECHAT_REBALANCE_TEMPLATE_ID }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node integrations/wechat/notify-rebalance.mjs ${{ inputs.test_notify == true && '--test' || '' }}
 
 
