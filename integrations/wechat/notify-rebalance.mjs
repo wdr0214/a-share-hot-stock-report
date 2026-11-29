@@ -11,7 +11,8 @@
 // Message format (confirmed by the user 2026-11-30):
 // stockName: "卖十年国债ETF，买沪深300ETF" (comma-separated, each
 // stock prefixed with 买/卖)
-// rebalanceChange: "卖出 → 买入"
+// rebalanceChange: "6个ETF轮动（调仓）" - 括号按当天操作填：
+// 买卖同有是调仓，只买是买入，只卖是空仓
 // rebalancePrice: "135.619，4.159" (comma-separated, same
 // order as the stocks)
 // remark: "2026-11-27 14:50调仓，卖出收益-0.11%，策略净值0.8839"
@@ -73,9 +74,10 @@ export function buildMessage({ date, trades, netValue}, test = false) {
 const names = trades
 .map((t) => `${t.action === "buy"? "买": "卖"}${t.name?? ""}`)
 .join("，");
-const actions = trades
-.map((t) => (t.action === "buy"? "买入": "卖出"))
-.join(" → ");
+const hasBuy = trades.some((t) => t.action === "buy");
+const hasSell = trades.some((t) => t.action === "sell");
+const operation = hasBuy && hasSell? "调仓": hasBuy? "买入": "空仓";
+const actions = `6个ETF轮动（${operation}）`;
 const prices = trades
 .map((t) => (t.price == null? "-": Number(t.price).toFixed(3)))
 .join("，");

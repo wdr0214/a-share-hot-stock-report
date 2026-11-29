@@ -49,7 +49,7 @@ netValue: 0.8839104376345681,
 }),
 {
 stockName: { value: "卖十年国债ETF，买沪深300ETF"},
-rebalanceChange: { value: "卖出 → 买入"},
+rebalanceChange: { value: "6个ETF轮动（调仓）"},
 rebalancePrice: { value: "135.619，4.159"},
 remark: { value: "2026-11-27 14:50调仓，卖出收益-0.11%，策略净值0.8839"},
 },
@@ -142,4 +142,25 @@ fetchImpl,
 assert.equal(result.msgid, "123");
 assert.ok(seenUrl.includes("access_token=TOKEN123"));
 assert.ok(seenUrl.startsWith("https://api.weixin.qq.com/cgi-bin/message/template/send?"));
+});
+
+test("buildMessage labels buy-only as 买入 and sell-only as 空仓", () => {
+const buyOnly = buildMessage({
+date: "2026-09-03",
+trades: [{ action: "buy", symbol: "SH518880", name: "黄金ETF", price: 9.104}],
+netValue: 0.9,
+});
+assert.equal(buyOnly.rebalanceChange.value, "6个ETF轮动（买入）");
+assert.equal(buyOnly.stockName.value, "买黄金ETF");
+assert.equal(buyOnly.rebalancePrice.value, "9.104");
+const sellOnly = buildMessage({
+date: "2026-09-02",
+trades: [
+{ action: "sell", symbol: "SH518880", name: "黄金ETF", price: 8.902, returnPct: 0.05},
+],
+netValue: 0.9,
+});
+assert.equal(sellOnly.rebalanceChange.value, "6个ETF轮动（空仓）");
+assert.equal(sellOnly.stockName.value, "卖黄金ETF");
+assert.equal(sellOnly.rebalancePrice.value, "8.902");
 });
