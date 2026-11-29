@@ -166,9 +166,9 @@ throw new Error(`获取微信 access_token 失败：${body.errmsg?? `HTTP ${res.
 return body.access_token;
 }
 
-async function sendTemplate({ token, templateId, openid, data}, fetchImpl = fetch) {
+export async function sendTemplate({ token, templateId, openid, data}, fetchImpl = fetch) {
 const res = await fetchImpl(
-"https://api.weixin.qq.com/cgi-bin/message/template/send",
+`https://api.weixin.qq.com/cgi-bin/message/template/send?access_token=${encodeURIComponent(token)}`,
 {
 method: "POST",
 headers: { "Content-Type": "application/json"},

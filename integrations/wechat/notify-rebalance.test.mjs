@@ -7,6 +7,7 @@ import {
 buildMessage,
 latestRebalance,
 run,
+sendTemplate,
 statePath,
 } from "./notify-rebalance.mjs";
 
@@ -126,4 +127,19 @@ assert.equal(result.payload.stockName.value, "卖十年国债ETF，买沪深300E
 } finally {
 await rm(dir, { recursive: true, force: true});
 }
+});
+
+test("sendTemplate puts the access_token in the request URL", async () => {
+let seenUrl = "";
+const fetchImpl = async (url) => {
+seenUrl = String(url);
+return { ok: true, json: async () => ({ errcode: 0, msgid: "123" }) };
+};
+const result = await sendTemplate(
+{ token: "TOKEN123", templateId: "T", openid: "O", data: {} },
+fetchImpl,
+);
+assert.equal(result.msgid, "123");
+assert.ok(seenUrl.includes("access_token=TOKEN123"));
+assert.ok(seenUrl.startsWith("https://api.weixin.qq.com/cgi-bin/message/template/send?"));
 });
