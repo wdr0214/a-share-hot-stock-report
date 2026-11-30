@@ -665,6 +665,27 @@
           "price": 4.159
         }
       ]
+    },
+    {
+      "date": "2026-11-30",
+      "netValue": 0.8898957889995618,
+      "holding": "SZ159915",
+      "rebalanced": true,
+      "trades": [
+        {
+          "action": "sell",
+          "symbol": "SH510300",
+          "name": "沪深300ETF",
+          "price": 4.188,
+          "returnPct": 0.6972830007213252
+        },
+        {
+          "action": "buy",
+          "symbol": "SZ159915",
+          "name": "创业板ETF",
+          "price": 2.562
+        }
+      ]
     }
   ]
 }

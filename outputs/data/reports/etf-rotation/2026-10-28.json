@@ -631,6 +631,55 @@
       "holding": "SH511260",
       "rebalanced": false,
       "trades": []
+    },
+    {
+      "date": "2026-11-26",
+      "netValue": 0.8859646906048549,
+      "holding": "SH511260",
+      "rebalanced": false,
+      "trades": []
+    },
+    {
+      "date": "2026-11-27",
+      "netValue": 0.8839104376345681,
+      "holding": "SH510300",
+      "rebalanced": true,
+      "trades": [
+        {
+          "action": "sell",
+          "symbol": "SH511260",
+          "name": "十年国债ETF",
+          "price": 135.619,
+          "returnPct": -0.11195321534052693
+        },
+        {
+          "action": "buy",
+          "symbol": "SH510300",
+          "name": "沪深300ETF",
+          "price": 4.159
+        }
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "netValue": 0.8898957889995618,
+      "holding": "SZ159915",
+      "rebalanced": true,
+      "trades": [
+        {
+          "action": "sell",
+          "symbol": "SH510300",
+          "name": "沪深300ETF",
+          "price": 4.188,
+          "returnPct": 0.6972830007213252
+        },
+        {
+          "action": "buy",
+          "symbol": "SZ159915",
+          "name": "创业板ETF",
+          "price": 2.562
+        }
+      ]
     }
   ]
 }
