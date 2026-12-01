@@ -674,6 +674,13 @@
           "price": 2.562
         }
       ]
+    },
+    {
+      "date": "2026-12-01",
+      "netValue": 0.8641923196841964,
+      "holding": "SZ159915",
+      "rebalanced": false,
+      "trades": []
     }
   ]
 }

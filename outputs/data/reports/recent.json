@@ -3358,15 +3358,15 @@
   "etfRotationReports": [
     {
       "date": "2026-12-01",
-      "generatedAt": "2026-12-01T06:50:22.145Z",
+      "generatedAt": "2026-12-01T07:59:52.858Z",
       "status": "ok",
-      "netValue": 0.864366764576757,
+      "netValue": 0.8641923196841964,
       "holding": {
-        "symbol": "SH510300",
-        "name": "沪深300ETF",
-        "shares": 0.20803050892340721,
-        "entryPrice": 4.155,
-        "entryDate": "2026-12-01"
+        "symbol": "SZ159915",
+        "name": "创业板ETF",
+        "shares": 0.347344179937378,
+        "entryPrice": 2.562,
+        "entryDate": "2026-11-30"
       }
     },
     {
