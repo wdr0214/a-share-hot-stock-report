@@ -45,8 +45,8 @@ export async function generateEtfRotation({ date, now, portfolio, executionPrice
   const quoteMap = new Map(quotes.map((quote) => [quote.symbol, quote]));
   // 日 K 按交易日日期取数（2026-12-01 教训）：Yahoo 日 K 会缺最近的
   // bar（12-01 生成时缺 11-30，11-27 生成时缺 11-26），按位置取数
-  // 会静默错位成 21 日涨幅。缺失时改用东财日 K，仍缺则直接报错，
-  // 绝不用错的数据生成报告。
+  // 会静默错位成 21 日涨幅。缺失时先用新浪日 K，再用东财日 K，
+  // 仍缺则直接报错，绝不用错的数据生成报告。
   const momentumBaseDate = tradingDaysBefore(date, 20)[0];
   const ma28Dates = tradingDaysBefore(date, 28);
   const indicatorRows = [];
@@ -58,7 +58,9 @@ export async function generateEtfRotation({ date, now, portfolio, executionPrice
       return !Number.isFinite(close) || close <= 0;
     });
     if (needsFallback) {
-      byDate = new Map((await fetchDailyKlineEastmoney(etf, date)).filter((row) => row.date < date).map((row) => [row.date, row.close]));
+      let fallbackRows = await fetchDailyKlineSina(etf, date).catch(() => []);
+      if (!fallbackRows.length) fallbackRows = await fetchDailyKlineEastmoney(etf, date);
+      byDate = new Map(fallbackRows.filter((row) => row.date < date).map((row) => [row.date, row.close]));
     }
     indicatorRows.push(byDate);
   }
@@ -267,6 +269,20 @@ function tradingDaysBefore(date, count) {
 
 // 东财日 K（Yahoo 缺 bar 时的备用数据源）。fqt=0 不复权，与 Yahoo
 // close 口径一致；只取 2025-01-01 起的日 K，足够覆盖动量与均线窗口。
+// 新浪日 K（Yahoo 缺 bar 时的首选备用源）。scale=240 为日 K，
+// datalen=60 覆盖约 3 个月；收盘价与 Yahoo/东财不复权口径一致
+//（已核对 159915 的 11-02/11-03/11-27/12-01 收盘价完全一致）。
+async function fetchDailyKlineSina(etf, date) {
+  return retry(async () => {
+    const url = `http://money.finance.sina.com.cn/quotes_service/api/json_v2.php/CN_MarketData.getKLineData?symbol=${etf.sinaSymbol}&scale=240&ma=no&datalen=60`;
+    const response = await fetchMarket(url, { headers: { "User-Agent": "Mozilla/5.0" } });
+    if (!response.ok) throw new Error(`Sina HTTP ${response.status}`);
+    const rows = await response.json();
+    if (!Array.isArray(rows) || !rows.length) throw new Error("Sina daily K is empty");
+    return rows.map((row) => ({ date: row.day, close: number(row.close) })).filter((row) => row.close > 0);
+  });
+}
+
 async function fetchDailyKlineEastmoney(etf, date) {
   return retry(async () => {
     const url = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${etf.eastmoneySecid}&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=0&beg=20250101&end=${date.replaceAll("-", "")}`;
