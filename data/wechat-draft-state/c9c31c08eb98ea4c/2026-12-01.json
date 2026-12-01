@@ -1,7 +1,8 @@
 {
   "date": "2026-12-01",
   "fingerprint": "b292ff4998f03ede3060cc069840ef5e5f7633f45e3a7eb7e231e5ecdf78fe5c",
-  "status": "created",
+  "status": "verified",
   "startedAt": "2026-12-01T06:52:32.394Z",
-  "mediaId": "w6D0I-5cjuXpX9DVm5Ac50bYMP94Af5knabfHhTFFaJZbfwnl0QfqqomDGyx7zPB"
+  "mediaId": "w6D0I-5cjuXpX9DVm5Ac50bYMP94Af5knabfHhTFFaJZbfwnl0QfqqomDGyx7zPB",
+  "verifiedAt": "2026-12-01T06:52:40.842Z"
 }
