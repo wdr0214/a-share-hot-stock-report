@@ -1,6 +1,15 @@
 {
   "logs": [
     {
+      "jobName": "etf-rotation",
+      "startedAt": "2026-12-01T06:50:25.791Z",
+      "finishedAt": "2026-12-01T06:50:25.791Z",
+      "status": "ok",
+      "errorMessage": "",
+      "reportKey": "2026-12-01",
+      "attempts": 1
+    },
+    {
       "jobName": "late-report",
       "startedAt": "2026-11-30T06:51:27.290Z",
       "finishedAt": "2026-11-30T06:51:28.348Z",
@@ -248,14 +257,6 @@
       "errorMessage": "",
       "reportKey": "2026-11-06",
       "attempts": 1
-    },
-    {
-      "jobName": "cleanup-legacy-reports",
-      "startedAt": "2026-11-05T13:28:08.292Z",
-      "finishedAt": "2026-11-05T13:28:08.292Z",
-      "status": "success",
-      "errorMessage": "",
-      "reportKey": "legacy-daily-weekly-removed"
     }
   ]
 }
