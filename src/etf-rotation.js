@@ -43,15 +43,37 @@ export async function generateEtfRotation({ date, now, portfolio, executionPrice
     : intradayQuotes;
   const minuteBackfilled = !useCloseBackfill && quotes.every((quote) => quote.executionPriceBasis === "minute_1450_open_backfill");
   const quoteMap = new Map(quotes.map((quote) => [quote.symbol, quote]));
+  // 日 K 按交易日日期取数（2026-12-01 教训）：Yahoo 日 K 会缺最近的
+  // bar（12-01 生成时缺 11-30，11-27 生成时缺 11-26），按位置取数
+  // 会静默错位成 21 日涨幅。缺失时改用东财日 K，仍缺则直接报错，
+  // 绝不用错的数据生成报告。
+  const momentumBaseDate = tradingDaysBefore(date, 20)[0];
+  const ma28Dates = tradingDaysBefore(date, 28);
+  const indicatorRows = [];
+  for (let index = 0; index < ETFS.length; index += 1) {
+    const etf = ETFS[index];
+    let byDate = new Map(klineSets[index].filter((row) => row.date < date).map((row) => [row.date, row.close]));
+    const needsFallback = [momentumBaseDate, ...ma28Dates].some((d) => {
+      const close = byDate.get(d);
+      return !Number.isFinite(close) || close <= 0;
+    });
+    if (needsFallback) {
+      byDate = new Map((await fetchDailyKlineEastmoney(etf, date)).filter((row) => row.date < date).map((row) => [row.date, row.close]));
+    }
+    indicatorRows.push(byDate);
+  }
   const indicators = ETFS.map((etf, index) => {
     const quote = quoteMap.get(etf.symbol);
-    const rows = klineSets[index].filter((row) => row.date < date);
-    if (!quote || !Number.isFinite(quote.price) || rows.length < 28) {
-      throw new Error(`${etf.symbol} \u884c\u60c5\u6216\u65e5 K \u6570\u636e\u4e0d\u8db3\uff0c\u4e0d\u66f4\u65b0\u6a21\u62df\u76d8\u3002`);
+    if (!quote || !Number.isFinite(quote.price)) {
+      throw new Error(`${etf.symbol} 行情或日 K 数据不足，不更新模拟盘。`);
     }
-    const ma28 = average(rows.slice(-28).map((row) => row.close));
-    const base = rows.at(-20)?.close;
-    if (!Number.isFinite(base) || base <= 0) throw new Error(`${etf.symbol} \u65e0\u6cd5\u8ba1\u7b97 20 \u65e5\u6da8\u8dcc\u5e45\u3002`);
+    const byDate = indicatorRows[index];
+    const base = byDate.get(momentumBaseDate);
+    const maCloses = ma28Dates.map((d) => byDate.get(d));
+    if (!Number.isFinite(base) || base <= 0 || maCloses.some((close) => !Number.isFinite(close) || close <= 0)) {
+      throw new Error(`${etf.symbol} 日 K 缺失 ${momentumBaseDate} 或近 28 个交易日收盘价，不更新模拟盘。`);
+    }
+    const ma28 = average(maCloses);
     const momentum20Pct = ((quote.price - base) / base) * 100;
     return {
       symbol: etf.symbol, name: etf.name, price: quote.price, quoteSource: quote.source, quoteTime: quote.quoteTime || null,
@@ -228,6 +250,34 @@ async function fetchExecutionMinuteQuotes(etfs, date) {
     return { symbol: etf.symbol, price: Math.round(rawPrice * 1000) / 1000,
       source: "Yahoo 14:50分钟开盘价补报", quoteTime: new Date(timestamp * 1000).toISOString(), executionPriceBasis: "minute_1450_open_backfill" };
   })));
+}
+
+// 往前数 count 个交易日（不含 date 当天），返回升序日期数组。
+// 用 isEtfRotationTradingDate 判断，依赖 CLOSED_DATES 节假日表。
+function tradingDaysBefore(date, count) {
+  const days = [];
+  const cursor = new Date(`${date}T12:00:00+08:00`);
+  while (days.length < count) {
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+    const d = shanghaiParts(cursor).date;
+    if (isEtfRotationTradingDate(d)) days.unshift(d);
+  }
+  return days;
+}
+
+// 东财日 K（Yahoo 缺 bar 时的备用数据源）。fqt=0 不复权，与 Yahoo
+// close 口径一致；只取 2025-01-01 起的日 K，足够覆盖动量与均线窗口。
+async function fetchDailyKlineEastmoney(etf, date) {
+  return retry(async () => {
+    const url = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${etf.eastmoneySecid}&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=0&beg=20250101&end=${date.replaceAll("-", "")}`;
+    const response = await fetchMarket(url, { headers: { "User-Agent": "Mozilla/5.0" } });
+    if (!response.ok) throw new Error(`Eastmoney HTTP ${response.status}`);
+    const rows = (await response.json())?.data?.klines || [];
+    return rows.map((item) => {
+      const parts = item.split(",");
+      return { date: parts[0], close: number(parts[2]) };
+    }).filter((row) => row.close > 0);
+  });
 }
 
 async function fetchDailyKline(etf) {
