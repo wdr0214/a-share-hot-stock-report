@@ -11,8 +11,12 @@ test("ETF generation always emits an array on buy, hold and cash days", async ()
   let quotePrice = 110;
   const codes = ["159915", "510300", "518880", "159941", "513050", "511260"];
   const timestamps = Array.from({ length: 40 }, (_, i) => Date.parse("2026-09-01T07:00:00Z") / 1000 + i * 86400);
+  // Yahoo 模拟数据只到 10-10，覆盖不了 28 日均线窗口（需到 10-29），
+  // 新代码会走新浪日 K 备用源；这里模拟新浪返回同一组收盘价。
+  const sinaDays = Array.from({ length: 60 }, (_, i) => new Date(Date.parse("2026-09-01T00:00:00Z") + i * 86400000).toISOString().slice(0, 10));
   globalThis.fetch = async url => {
     if (String(url).startsWith("https://query1.finance.yahoo.com/")) return { ok: true, json: async () => ({ chart: { result: [{ timestamp: timestamps, indicators: { quote: [{ close: timestamps.map(() => 100) }] } }] } }) };
+    if (String(url).startsWith("http://money.finance.sina.com.cn/")) return { ok: true, json: async () => sinaDays.map(day => ({ day, open: "100", high: "100", low: "100", close: "100", volume: "1" })) };
     assert.ok(String(url).startsWith("https://push2.eastmoney.com/"));
     return { ok: true, json: async () => ({ data: { diff: codes.map(f12 => ({ f12, f2: quotePrice, f124: Date.parse("2026-10-30T06:50:00Z") / 1000 })) } }) };
   };
