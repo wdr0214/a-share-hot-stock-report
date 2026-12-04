@@ -3357,6 +3357,19 @@
   ],
   "etfRotationReports": [
     {
+      "date": "2026-12-04",
+      "generatedAt": "2026-12-04T06:50:21.759Z",
+      "status": "ok",
+      "netValue": 0.8687377118693591,
+      "holding": {
+        "symbol": "SH511260",
+        "name": "十年国债ETF",
+        "shares": 0.006375307940860957,
+        "entryPrice": 136.343,
+        "entryDate": "2026-12-02"
+      }
+    },
+    {
       "date": "2026-12-03",
       "generatedAt": "2026-12-03T06:50:20.963Z",
       "status": "ok",
