@@ -86,12 +86,12 @@ export class FileDraftStore {
   }
 }
 
-export async function saveDraftOnce({ date, article, client, store, previousSourceUrl }) {
+export async function saveDraftOnce({ date, article, client, store, previousSourceUrl, storeKey = date }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) throw new Error("草稿日期无效");
   if (!article.thumb_media_id) throw new Error("请先配置 WECHAT_THUMB_MEDIA_ID（永久封面素材 ID）");
   const fingerprint = createHash("sha256").update(JSON.stringify(article)).digest("hex");
-  return store.exclusive(date, async () => {
-    let state = await store.read(date);
+  return store.exclusive(storeKey, async () => {
+    let state = await store.read(storeKey);
     if (state && state.fingerprint !== fingerprint) {
       const previousFingerprint = previousSourceUrl ? createHash("sha256").update(JSON.stringify({ ...article, content_source_url: previousSourceUrl })).digest("hex") : null;
       // A link-only rollout must not overwrite or duplicate an already verified draft.
@@ -104,18 +104,18 @@ export async function saveDraftOnce({ date, article, client, store, previousSour
     if (!state?.mediaId) {
       await client.accessToken();
       state = { date, fingerprint, status: "creating", startedAt: new Date().toISOString() };
-      await store.write(date, state);
+      await store.write(storeKey, state);
       const created = await client.request("/cgi-bin/draft/add", { articles: [article] });
       if (!created.media_id) throw new Error("微信未返回草稿 media_id，请核对后台");
       state = { ...state, mediaId: created.media_id, status: "created" };
-      await store.write(date, state);
+      await store.write(storeKey, state);
     }
     if (state.status !== "verified") {
       const readback = await client.request("/cgi-bin/draft/get", { media_id: state.mediaId });
       const item = readback.news_item?.[0];
       if (item?.title !== article.title || !item?.content) throw new Error("草稿已保存，但读取核验失败；下次只核验，不重复新建");
       state = { ...state, status: "verified", verifiedAt: new Date().toISOString() };
-      await store.write(date, state);
+      await store.write(storeKey, state);
     }
     return { ok: true, date, status: "draft_verified", mediaId: state.mediaId, published: false };
   });

@@ -262,3 +262,51 @@ test("GitHub state outage stops the draft before WeChat submission", async () =>
   const store = new GitHubDraftStore({ token: "test-token", appId: "test-app", fetchImpl: async () => ({ ok: false, status: 503 }) });
   await assert.rejects(saveDraftOnce({ date: "2026-10-28", article: createArticle(fixture(), { thumbMediaId: "test-cover" }), store, client: { accessToken: async () => assert.fail("must not call WeChat") } }), /503/);
 });
+
+test("weekly storeKey never collides with the same-date rotation draft", () => temporaryStore(async store => {
+  let created = [];
+  const rotation = createArticle(fixture(), { thumbMediaId: "test-cover" });
+  const weekly = { title: "本周回顾｜2026-10-28", author: "", digest: "test", content: "<p>周报正文</p>", thumb_media_id: "test-cover", need_open_comment: 0, only_fans_can_comment: 0 };
+  const client = { accessToken: async () => "token", request: async (path, body) => {
+    if (path.endsWith("/add")) { created.push(body.articles[0].title); return { media_id: `draft-${created.length}` }; }
+    const title = created.at(-1) === weekly.title ? weekly.title : rotation.title;
+    return { news_item: [{ title, content: "<p>ok</p>" }] };
+  } };
+  assert.equal((await saveDraftOnce({ date: "2026-10-28", article: rotation, client, store })).mediaId, "draft-1");
+  assert.equal((await saveDraftOnce({ date: "2026-10-28", article: weekly, client, store, storeKey: "weekly-2026-10-28" })).mediaId, "draft-2");
+  assert.equal((await saveDraftOnce({ date: "2026-10-28", article: weekly, client, store, storeKey: "weekly-2026-10-28" })).status, "draft_verified");
+  assert.deepEqual(created, [rotation.title, weekly.title]);
+}));
+
+test("POST /draft-article creates and verifies a weekly draft; validation fails closed", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "etf-wechat-article-test-"));
+  const realFetch = globalThis.fetch;
+  let adds = 0, lastTitle = "";
+  globalThis.fetch = async (url, opts) => {
+    if (String(url).startsWith("http://127.0.0.1:")) return realFetch(url, opts);
+    if (String(url).includes("stable_token")) return { ok: true, json: async () => ({ access_token: "tok", expires_in: 7200 }) };
+    if (String(url).includes("/draft/add")) { adds++; lastTitle = JSON.parse(opts.body).articles[0].title; return { ok: true, json: async () => ({ errcode: 0, media_id: "weekly-media-1" }) }; }
+    if (String(url).includes("/draft/get")) return { ok: true, json: async () => ({ news_item: [{ title: lastTitle, content: "<p>ok</p>" }] }) };
+    throw new Error(`unexpected upstream call ${url}`);
+  };
+  const server = createDraftServer({ WECHAT_APP_ID: "test-app", WECHAT_APP_SECRET: "test-secret", WECHAT_DRAFT_BRIDGE_SECRET: "test-auth", WECHAT_STATE_DIR: dir });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const post = (body, auth = true) => fetch(url + "/draft-article", { method: "POST", headers: { ...(auth ? { Authorization: "Bearer test-auth" } : {}), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  try {
+    assert.equal((await post({}, false)).status, 401);
+    const good = { key: "weekly-2026-12-13", title: "本周回顾｜2026-12-13", digest: "test", content: "<p>周报正文</p>", thumb_media_id: "thumb-1" };
+    assert.equal((await post({ ...good, key: "2026-12-13" })).status, 400);
+    assert.equal((await post({ ...good, title: "" })).status, 400);
+    assert.equal((await post({ ...good, thumb_media_id: "" })).status, 400);
+    const first = await (await post(good)).json();
+    assert.equal(first.status, "draft_verified"); assert.equal(first.mediaId, "weekly-media-1"); assert.equal(first.published, false);
+    const second = await (await post(good)).json();
+    assert.equal(second.status, "draft_verified"); assert.equal(adds, 1);
+    assert.equal((await post({ ...good, content: "<p>改过</p>" })).status, 502);
+  } finally {
+    globalThis.fetch = realFetch;
+    server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+  }
+});

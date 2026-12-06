@@ -24,7 +24,7 @@ export function createDraftServer(env = process.env, { loadReportImpl = loadRepo
     if (req.method === "GET" && req.url === "/health") return reply(200, { ok: true, service: "etf-wechat-draft", mode: "draft_only", authMode, stateBackend, ...coverConfiguration(env), readMorePage: REPORT_URL, reportSchemaVersion: REPORT_SCHEMA_VERSION, reportFetchVersion: "dual-source-retry-v1" });
     const provided = Buffer.from(String(req.headers.authorization || ""));
     if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) return reply(401, { ok: false, error: "Unauthorized" });
-    if (req.method !== "POST" || !["/draft", "/check", "/cover"].includes(req.url)) return reply(404, { ok: false });
+    if (req.method !== "POST" || !["/draft", "/check", "/cover", "/draft-article"].includes(req.url)) return reply(404, { ok: false });
     let stage = "request";
     try {
       if (req.url === "/check") return reply(200, await client.checkDraftAccess());
@@ -36,12 +36,25 @@ export function createDraftServer(env = process.env, { loadReportImpl = loadRepo
         return reply(200, { ok: true, ...await client.uploadCover(Buffer.concat(chunks), type === "image/png" ? "cover.png" : "cover.jpg") });
       }
       let body = "";
+      const limit = req.url === "/draft-article" ? 128 * 1024 : 2048;
       for await (const chunk of req) {
         body += chunk;
-        if (body.length > 2048) return reply(413, { ok: false, error: "Request too large" });
+        if (body.length > limit) return reply(413, { ok: false, error: "Request too large" });
       }
       let input;
       try { input = JSON.parse(body); } catch { return reply(400, { ok: false, error: "Invalid JSON" }); }
+      if (req.url === "/draft-article") {
+        stage = "validate_article";
+        const key = String(input.key || "");
+        if (!/^weekly-\d{4}-\d{2}-\d{2}$/.test(key)) return reply(400, { ok: false, error: "key 必须是 weekly-YYYY-MM-DD" });
+        const title = String(input.title || "").trim();
+        const content = String(input.content || "");
+        const thumb = String(input.thumb_media_id || "");
+        if (!title || !content || !thumb) return reply(400, { ok: false, error: "需要 title、content 和 thumb_media_id" });
+        const article = { title, author: String(input.author || env.WECHAT_AUTHOR || "").slice(0, 8), digest: String(input.digest || "").slice(0, 120), content, thumb_media_id: thumb, need_open_comment: 0, only_fans_can_comment: 0 };
+        stage = "save_draft";
+        return reply(200, await saveDraftOnce({ date: key.slice(7), article, client, store, storeKey: key }));
+      }
       const date = shanghaiDate();
       if (input.date !== date) return reply(400, { ok: false, error: "Only today's report can be submitted automatically" });
       stage = "load_report";
