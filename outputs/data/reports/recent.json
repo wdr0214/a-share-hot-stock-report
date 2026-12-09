@@ -2,6 +2,45 @@
   "lateReports": [
     {
       "type": "late",
+      "date": "2026-12-09",
+      "generatedAt": "2026-12-09T06:50:58.833Z",
+      "status": "ok",
+      "totalCandidates": 2394,
+      "stocks": [
+        {
+          "rank": 1,
+          "symbol": "SZ000555",
+          "name": "神州信息",
+          "heatScore": 130
+        },
+        {
+          "rank": 2,
+          "symbol": "SZ301316",
+          "name": "慧博云通",
+          "heatScore": 119
+        },
+        {
+          "rank": 3,
+          "symbol": "SZ002268",
+          "name": "电科网安",
+          "heatScore": 118
+        },
+        {
+          "rank": 4,
+          "symbol": "SZ002164",
+          "name": "宁波东力",
+          "heatScore": 114
+        },
+        {
+          "rank": 5,
+          "symbol": "SZ000066",
+          "name": "中国长城",
+          "heatScore": 111
+        }
+      ]
+    },
+    {
+      "type": "late",
       "date": "2026-11-30",
       "generatedAt": "2026-11-30T06:51:27.290Z",
       "status": "ok",
