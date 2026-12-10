@@ -2,6 +2,45 @@
   "lateReports": [
     {
       "type": "late",
+      "date": "2026-12-10",
+      "generatedAt": "2026-12-10T06:52:54.782Z",
+      "status": "ok",
+      "totalCandidates": 2383,
+      "stocks": [
+        {
+          "rank": 1,
+          "symbol": "SZ002642",
+          "name": "荣联科技",
+          "heatScore": 121
+        },
+        {
+          "rank": 2,
+          "symbol": "SH601579",
+          "name": "会稽山",
+          "heatScore": 113
+        },
+        {
+          "rank": 3,
+          "symbol": "SZ301316",
+          "name": "慧博云通",
+          "heatScore": 112
+        },
+        {
+          "rank": 4,
+          "symbol": "SZ000530",
+          "name": "冰山冷热",
+          "heatScore": 111
+        },
+        {
+          "rank": 5,
+          "symbol": "SZ002579",
+          "name": "中京电子",
+          "heatScore": 111
+        }
+      ]
+    },
+    {
+      "type": "late",
       "date": "2026-12-09",
       "generatedAt": "2026-12-09T06:50:58.833Z",
       "status": "ok",
