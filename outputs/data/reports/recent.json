@@ -2,6 +2,45 @@
   "lateReports": [
     {
       "type": "late",
+      "date": "2026-12-11",
+      "generatedAt": "2026-12-11T06:52:33.404Z",
+      "status": "ok",
+      "totalCandidates": 2369,
+      "stocks": [
+        {
+          "rank": 1,
+          "symbol": "SZ300766",
+          "name": "每日互动",
+          "heatScore": 115
+        },
+        {
+          "rank": 2,
+          "symbol": "SZ000525",
+          "name": "红太阳",
+          "heatScore": 112
+        },
+        {
+          "rank": 3,
+          "symbol": "SZ000409",
+          "name": "云鼎科技",
+          "heatScore": 106
+        },
+        {
+          "rank": 4,
+          "symbol": "SH600797",
+          "name": "浙大网新",
+          "heatScore": 105
+        },
+        {
+          "rank": 5,
+          "symbol": "SZ000521",
+          "name": "长虹美菱",
+          "heatScore": 105
+        }
+      ]
+    },
+    {
+      "type": "late",
       "date": "2026-12-10",
       "generatedAt": "2026-12-10T06:52:54.782Z",
       "status": "ok",
