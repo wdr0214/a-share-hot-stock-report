@@ -3474,6 +3474,13 @@
   ],
   "etfRotationReports": [
     {
+      "date": "2026-12-15",
+      "generatedAt": "2026-12-15T06:50:23.838Z",
+      "status": "ok",
+      "netValue": 0.8733170968383411,
+      "holding": null
+    },
+    {
       "date": "2026-12-14",
       "generatedAt": "2026-12-14T06:50:23.246Z",
       "status": "ok",
