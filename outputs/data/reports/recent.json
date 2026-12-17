@@ -3474,6 +3474,19 @@
   ],
   "etfRotationReports": [
     {
+      "date": "2026-12-17",
+      "generatedAt": "2026-12-17T06:50:25.103Z",
+      "status": "ok",
+      "netValue": 0.8732297651286574,
+      "holding": {
+        "symbol": "SZ159915",
+        "name": "创业板ETF",
+        "shares": 0.3665951994662709,
+        "entryPrice": 2.382,
+        "entryDate": "2026-12-17"
+      }
+    },
+    {
       "date": "2026-12-16",
       "generatedAt": "2026-12-16T06:50:22.827Z",
       "status": "ok",
