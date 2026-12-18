@@ -1,7 +1,7 @@
 {
   "type": "etf-rotation",
-  "date": "2026-12-17",
-  "generatedAt": "2026-12-17T06:50:25.103Z",
+  "date": "2026-12-18",
+  "generatedAt": "2026-12-18T06:50:24.503Z",
   "executionTime": "14:50",
   "executionPriceBasis": "intraday_quote",
   "status": "ok",
@@ -13,86 +13,81 @@
     {
       "symbol": "SZ159915",
       "name": "创业板ETF",
-      "price": 2.382,
+      "price": 2.35,
       "quoteSource": "Eastmoney",
-      "quoteTime": "2026-12-17T06:50:24.000Z",
-      "momentum20Pct": 3.206239168110931,
-      "ma28": 2.380714285714286,
-      "aboveMa28": true
+      "quoteTime": "2026-12-18T06:50:27.000Z",
+      "momentum20Pct": 5.381165919282516,
+      "ma28": 2.377535714285714,
+      "aboveMa28": false
     },
     {
       "symbol": "SH510300",
       "name": "沪深300ETF",
-      "price": 4.072,
+      "price": 4.067,
       "quoteSource": "Eastmoney",
-      "quoteTime": "2026-12-17T06:50:26.000Z",
-      "momentum20Pct": 0.2955665024630654,
-      "ma28": 4.081392857142857,
+      "quoteTime": "2026-12-18T06:50:27.000Z",
+      "momentum20Pct": 1.2195121951219607,
+      "ma28": 4.0792142857142855,
       "aboveMa28": false
     },
     {
       "symbol": "SH518880",
       "name": "黄金ETF",
-      "price": 7.559,
+      "price": 7.525,
       "quoteSource": "Eastmoney",
-      "quoteTime": "2026-12-17T06:50:27.000Z",
-      "momentum20Pct": -0.6962690488702041,
-      "ma28": 7.648178571428573,
+      "quoteTime": "2026-12-18T06:50:25.000Z",
+      "momentum20Pct": 3.3369953309530396,
+      "ma28": 7.618964285714286,
       "aboveMa28": false
     },
     {
       "symbol": "SZ159941",
       "name": "纳指ETF",
-      "price": 1.567,
+      "price": 1.583,
       "quoteSource": "Eastmoney",
-      "quoteTime": "2026-12-17T06:50:24.000Z",
-      "momentum20Pct": -2.6708074534161583,
-      "ma28": 1.573964285714286,
-      "aboveMa28": false
+      "quoteTime": "2026-12-18T06:50:27.000Z",
+      "momentum20Pct": 3.7352555701179515,
+      "ma28": 1.5737857142857143,
+      "aboveMa28": true
     },
     {
       "symbol": "SH513050",
       "name": "中国互联网ETF",
-      "price": 0.863,
+      "price": 0.855,
       "quoteSource": "Eastmoney",
-      "quoteTime": "2026-12-17T06:50:25.000Z",
-      "momentum20Pct": -0.5760368663594475,
-      "ma28": 0.8946785714285711,
+      "quoteTime": "2026-12-18T06:50:25.000Z",
+      "momentum20Pct": -0.34965034965034997,
+      "ma28": 0.8891071428571428,
       "aboveMa28": false
     },
     {
       "symbol": "SH511260",
       "name": "十年国债ETF",
-      "price": 137.141,
+      "price": 136.965,
       "quoteSource": "Eastmoney",
-      "quoteTime": "2026-12-17T06:50:25.000Z",
-      "momentum20Pct": 0.7819102419953357,
-      "ma28": 136.20917857142857,
+      "quoteTime": "2026-12-18T06:50:26.000Z",
+      "momentum20Pct": 0.6925299397895998,
+      "ma28": 136.24564285714285,
       "aboveMa28": true
     }
   ],
   "leader": {
     "symbol": "SZ159915",
     "name": "创业板ETF",
-    "momentum20Pct": 3.206239168110931,
-    "aboveMa28": true
+    "momentum20Pct": 5.381165919282516,
+    "aboveMa28": false
   },
-  "holding": {
-    "symbol": "SZ159915",
-    "name": "创业板ETF",
-    "shares": 0.3665951994662709,
-    "entryPrice": 2.382,
-    "entryDate": "2026-12-17"
-  },
+  "holding": null,
   "rebalance": [
     {
-      "action": "buy",
+      "action": "sell",
       "symbol": "SZ159915",
       "name": "创业板ETF",
-      "price": 2.382
+      "price": 2.35,
+      "returnPct": -1.3434089000839642
     }
   ],
-  "netValue": 0.8732297651286574,
+  "netValue": 0.861412568873862,
   "portfolioHistory": [
     {
       "date": "2026-08-25",
@@ -797,6 +792,21 @@
           "symbol": "SZ159915",
           "name": "创业板ETF",
           "price": 2.382
+        }
+      ]
+    },
+    {
+      "date": "2026-12-18",
+      "netValue": 0.861412568873862,
+      "holding": null,
+      "rebalanced": true,
+      "trades": [
+        {
+          "action": "sell",
+          "symbol": "SZ159915",
+          "name": "创业板ETF",
+          "price": 2.35,
+          "returnPct": -1.3434089000839642
         }
       ]
     }

@@ -2,6 +2,15 @@
   "logs": [
     {
       "jobName": "etf-rotation",
+      "startedAt": "2026-12-18T06:50:30.917Z",
+      "finishedAt": "2026-12-18T06:50:30.917Z",
+      "status": "ok",
+      "errorMessage": "",
+      "reportKey": "2026-12-18",
+      "attempts": 1
+    },
+    {
+      "jobName": "etf-rotation",
       "startedAt": "2026-12-17T06:50:31.049Z",
       "finishedAt": "2026-12-17T06:50:31.049Z",
       "status": "ok",
@@ -253,15 +262,6 @@
       "status": "success",
       "errorMessage": "",
       "reportKey": "2026-11-18"
-    },
-    {
-      "jobName": "etf-rotation",
-      "startedAt": "2026-11-18T06:50:23.059Z",
-      "finishedAt": "2026-11-18T06:50:23.059Z",
-      "status": "ok",
-      "errorMessage": "",
-      "reportKey": "2026-11-18",
-      "attempts": 1
     }
   ]
 }
