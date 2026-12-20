@@ -263,6 +263,33 @@ test("GitHub state outage stops the draft before WeChat submission", async () =>
   await assert.rejects(saveDraftOnce({ date: "2026-10-28", article: createArticle(fixture(), { thumbMediaId: "test-cover" }), store, client: { accessToken: async () => assert.fail("must not call WeChat") } }), /503/);
 });
 
+test("GitHub state accepts weekly keys and keeps them apart from rotation keys", async () => {
+  const files = new Map(); let version = 0;
+  const fetchImpl = async (url, options) => {
+    const path = new URL(url).pathname;
+    if (options.method === "GET") return files.has(path) ? { ok: true, status: 200, json: async () => ({ ...files.get(path) }) } : { ok: false, status: 404 };
+    const body = JSON.parse(options.body);
+    const current = files.get(path);
+    if ((current && body.sha !== current.sha) || (!current && body.sha)) return { ok: false, status: 409 };
+    const sha = `sha-${++version}`;
+    files.set(path, { sha, content: body.content, encoding: "base64" });
+    return { ok: true, status: 200, json: async () => ({ content: { sha } }) };
+  };
+  const store = () => new GitHubDraftStore({ token: "test-token", appId: "test-cloud-app", fetchImpl });
+  const rotation = createArticle(fixture(), { thumbMediaId: "test-cover" });
+  const weekly = { title: "本周回顾｜2026-10-28", author: "", digest: "test", content: "<p>周报正文</p>", thumb_media_id: "test-cover", need_open_comment: 0, only_fans_can_comment: 0 };
+  let added = 0, lastTitle = "";
+  const client = { accessToken: async () => "token", request: async (path, body) => {
+    if (path.endsWith("/add")) { added++; lastTitle = body.articles[0].title; return { media_id: `gh-draft-${added}` }; }
+    return { news_item: [{ title: lastTitle, content: "<p>ok</p>" }] };
+  } };
+  assert.equal((await saveDraftOnce({ date: "2026-10-28", article: rotation, client, store: store() })).mediaId, "gh-draft-1");
+  assert.equal((await saveDraftOnce({ date: "2026-10-28", article: weekly, client, store: store(), storeKey: "weekly-2026-10-28" })).mediaId, "gh-draft-2");
+  assert.equal((await saveDraftOnce({ date: "2026-10-28", article: weekly, client, store: store(), storeKey: "weekly-2026-10-28" })).status, "draft_verified");
+  assert.equal(added, 2);
+  await assert.rejects(store().read("weekly-2026-10-2x"), /草稿存储日期无效/);
+});
+
 test("weekly storeKey never collides with the same-date rotation draft", () => temporaryStore(async store => {
   let created = [];
   const rotation = createArticle(fixture(), { thumbMediaId: "test-cover" });

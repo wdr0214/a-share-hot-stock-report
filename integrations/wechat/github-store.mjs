@@ -10,7 +10,7 @@ export class GitHubDraftStore {
   }
 
   async request(key, method, body) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) throw new Error("草稿存储日期无效");
+    if (!/^(weekly-)?\d{4}-\d{2}-\d{2}$/.test(key)) throw new Error("草稿存储日期无效");
     const path = `data/wechat-draft-state/${this.account}/${key}.json`;
     const url = `https://api.github.com/repos/${this.repo}/contents/${path}${method === "GET" ? `?ref=${encodeURIComponent(this.branch)}` : ""}`;
     let response;
