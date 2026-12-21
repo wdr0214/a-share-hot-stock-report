@@ -181,12 +181,37 @@ export async function updateDraftByKey({ storeKey, changes, client, store }) {
       const created = await client.request("/cgi-bin/draft/add", { articles: [merged] });
       if (!created.media_id) throw new Error("微信未返回草稿 media_id，请核对后台");
       mediaId = created.media_id; method = "replace";
-      try { await client.deleteDraft(state.mediaId); } catch { duplicateLeft = true; }
+      duplicateLeft = !(await deleteDraftWithRetry(client, state.mediaId));
     }
     const readback = await client.getDraft(mediaId);
     if (readback.title !== merged.title || !readback.content) throw new Error("草稿已更新，但读取核验失败；请在后台核对");
     const fingerprint = createHash("sha256").update(JSON.stringify(merged)).digest("hex");
     await store.write(storeKey, { ...state, mediaId, fingerprint, status: "verified", verifiedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), ...(method === "replace" ? { replacedFrom: state.mediaId } : {}) });
     return { ok: true, key: storeKey, mediaId, status: "draft_updated", method, duplicateLeft, updatedFields, title: merged.title, published: false };
+  });
+}
+
+async function deleteDraftWithRetry(client, mediaId, { attempts = 3, waitImpl = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try { await client.deleteDraft(mediaId); return true; }
+    catch (error) {
+      if (String(error.message) !== "微信接口 HTTP 502" || attempt === attempts) return false;
+      await waitImpl(attempt * 2000);
+    }
+  }
+  return false;
+}
+
+export async function deleteSupersededDraft({ storeKey, client, store }) {
+  assertDraftKey(storeKey);
+  return store.exclusive(storeKey, async () => {
+    const state = await store.read(storeKey);
+    if (!state?.mediaId) throw new Error(`草稿不存在：${storeKey} 没有已建草稿记录`);
+    if (!state.replacedFrom || state.replacedFrom === state.mediaId) return { ok: true, key: storeKey, deleted: false, reason: "no_superseded_draft" };
+    const deleted = await deleteDraftWithRetry(client, state.replacedFrom);
+    if (!deleted) return { ok: true, key: storeKey, deleted: false, duplicateLeft: true, supersededMediaId: state.replacedFrom };
+    const { replacedFrom, ...rest } = state;
+    await store.write(storeKey, rest);
+    return { ok: true, key: storeKey, deleted: true, supersededMediaId: replacedFrom };
   });
 }

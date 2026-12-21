@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { createArticle, loadReport, shanghaiDate, LEGACY_REPORT_URL, REPORT_URL, REPORT_SCHEMA_VERSION } from "./etf-article.mjs";
-import { FileDraftStore, WeChatClient, saveDraftOnce, getDraftByKey, updateDraftByKey } from "./draft-client.mjs";
+import { FileDraftStore, WeChatClient, saveDraftOnce, getDraftByKey, updateDraftByKey, deleteSupersededDraft } from "./draft-client.mjs";
 import { GitHubDraftStore } from "./github-store.mjs";
 import { selectThumbMediaId, coverConfiguration } from "./cover-selector.mjs";
 
@@ -24,7 +24,7 @@ export function createDraftServer(env = process.env, { loadReportImpl = loadRepo
     if (req.method === "GET" && req.url === "/health") return reply(200, { ok: true, service: "etf-wechat-draft", mode: "draft_only", authMode, stateBackend, ...coverConfiguration(env), readMorePage: REPORT_URL, reportSchemaVersion: REPORT_SCHEMA_VERSION, reportFetchVersion: "dual-source-retry-v1" });
     const provided = Buffer.from(String(req.headers.authorization || ""));
     if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) return reply(401, { ok: false, error: "Unauthorized" });
-    if (req.method !== "POST" || !["/draft", "/check", "/cover", "/draft-article", "/draft-get", "/draft-update"].includes(req.url)) return reply(404, { ok: false });
+    if (req.method !== "POST" || !["/draft", "/check", "/cover", "/draft-article", "/draft-get", "/draft-update", "/draft-delete"].includes(req.url)) return reply(404, { ok: false });
     let stage = "request";
     try {
       if (req.url === "/check") return reply(200, await client.checkDraftAccess());
@@ -46,6 +46,10 @@ export function createDraftServer(env = process.env, { loadReportImpl = loadRepo
       if (req.url === "/draft-get") {
         stage = "get_draft";
         return reply(200, await getDraftByKey({ storeKey: String(input.key || ""), client, store }));
+      }
+      if (req.url === "/draft-delete") {
+        stage = "delete_draft";
+        return reply(200, await deleteSupersededDraft({ storeKey: String(input.key || ""), client, store }));
       }
       if (req.url === "/draft-update") {
         stage = "validate_update";
