@@ -91,7 +91,8 @@ export function createDraftServer(env = process.env, { loadReportImpl = loadRepo
       const stateHttp = message.match(/草稿去重存储 HTTP (\d{3})/);
       const wechatCode = message.match(/微信接口错误 (\d+)/);
       const reportHttp = message.match(/ETF 报告读取失败 HTTP (\d{3})/);
-      const errorCode = stateHttp ? `state_http_${stateHttp[1]}` : wechatCode ? `wechat_${wechatCode[1]}` : reportHttp ? `report_http_${reportHttp[1]}` : message.includes("ETF 报告读取连接中断") ? "report_connection_error" : message.includes("草稿去重状态请求中断") ? "state_connection_error" : message.includes("结果未知") ? "draft_result_unknown" : "operation_failed";
+      const wechatHttp = message.match(/微信接口 HTTP (\d{3})/);
+      const errorCode = stateHttp ? `state_http_${stateHttp[1]}` : wechatCode ? `wechat_${wechatCode[1]}` : wechatHttp ? `wechat_http_${wechatHttp[1]}` : reportHttp ? `report_http_${reportHttp[1]}` : message.includes("ETF 报告读取连接中断") ? "report_connection_error" : message.includes("草稿去重状态请求中断") ? "state_connection_error" : message.includes("微信接口连接中断") ? "wechat_connection_error" : message.includes("微信未返回草稿内容") ? "wechat_empty_draft" : message.includes("读取核验失败") ? "update_readback_failed" : message.includes("更新后草稿缺少") ? "update_missing_fields" : message.includes("未返回 SHA") ? "state_no_sha" : message.includes("已被其他任务更新") ? "state_conflict" : message.includes("草稿任务正在执行") ? "state_busy" : message.includes("结果未知") ? "draft_result_unknown" : "operation_failed";
       console.error(`WeChat draft failed: ${stage} ${errorCode}`);
       reply(502, { ok: false, error: "草稿处理失败，请检查服务端日志和公众号草稿箱", stage, errorCode });
     }
