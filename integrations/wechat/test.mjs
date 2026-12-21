@@ -337,3 +337,49 @@ test("POST /draft-article creates and verifies a weekly draft; validation fails 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("POST /draft-update edits an existing draft in place and keeps dedup state consistent", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "etf-wechat-update-test-"));
+  const realFetch = globalThis.fetch;
+  const drafts = new Map(); let adds = 0, updates = 0;
+  globalThis.fetch = async (url, opts) => {
+    if (String(url).startsWith("http://127.0.0.1:")) return realFetch(url, opts);
+    if (String(url).includes("stable_token")) return { ok: true, json: async () => ({ access_token: "tok", expires_in: 7200 }) };
+    if (String(url).includes("/draft/add")) { adds++; const article = JSON.parse(opts.body).articles[0]; const id = `media-${adds}`; drafts.set(id, { ...article }); return { ok: true, json: async () => ({ errcode: 0, media_id: id }) }; }
+    if (String(url).includes("/draft/get")) { const item = drafts.get(JSON.parse(opts.body).media_id); return { ok: true, json: async () => ({ news_item: item ? [{ ...item }] : [] }) }; }
+    if (String(url).includes("/draft/update")) { updates++; const body = JSON.parse(opts.body); assert.equal(body.index, 0); drafts.set(body.media_id, { ...body.articles }); return { ok: true, json: async () => ({ errcode: 0 }) }; }
+    throw new Error(`unexpected upstream call ${url}`);
+  };
+  const server = createDraftServer({ WECHAT_APP_ID: "test-app", WECHAT_APP_SECRET: "test-secret", WECHAT_DRAFT_BRIDGE_SECRET: "test-auth", WECHAT_STATE_DIR: dir });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const post = (path, body) => fetch(url + path, { method: "POST", headers: { Authorization: "Bearer test-auth", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  try {
+    const good = { key: "weekly-2026-12-13", title: "原标题", author: "ETF大轮动", digest: "原摘要", content: "<p>原正文</p>", thumb_media_id: "thumb-1" };
+    assert.equal((await (await post("/draft-article", good)).json()).status, "draft_verified");
+    const got = await (await post("/draft-get", { key: good.key })).json();
+    assert.equal(got.article.title, "原标题"); assert.equal(got.article.digest, "原摘要"); assert.equal(got.article.thumb_media_id, "thumb-1");
+    assert.equal((await post("/draft-get", { key: "weekly-2026-12-14" })).status, 404);
+    assert.equal((await post("/draft-update", { key: good.key })).status, 400);
+    assert.equal((await post("/draft-update", { key: "bad-key", title: "x" })).status, 400);
+    assert.equal((await post("/draft-update", { key: "weekly-2026-12-14", title: "x" })).status, 404);
+    const updated = await (await post("/draft-update", { key: good.key, title: "新标题" })).json();
+    assert.equal(updated.status, "draft_updated"); assert.deepEqual(updated.updatedFields, ["title"]); assert.equal(updated.published, false); assert.equal(updates, 1);
+    const after = await (await post("/draft-get", { key: good.key })).json();
+    assert.equal(after.article.title, "新标题");
+    assert.equal(after.article.content, "<p>原正文</p>");
+    assert.equal(after.article.digest, "原摘要");
+    assert.equal(after.article.thumb_media_id, "thumb-1");
+    const contentOnly = await (await post("/draft-update", { key: good.key, content: "<p>新正文</p>", thumb_media_id: "thumb-2" })).json();
+    assert.equal(contentOnly.status, "draft_updated"); assert.deepEqual(contentOnly.updatedFields, ["content", "thumb_media_id"]);
+    const after2 = await (await post("/draft-get", { key: good.key })).json();
+    assert.equal(after2.article.title, "新标题"); assert.equal(after2.article.content, "<p>新正文</p>"); assert.equal(after2.article.thumb_media_id, "thumb-2");
+    // Re-running creation with the original article must not duplicate or overwrite the edited draft.
+    assert.equal((await post("/draft-article", good)).status, 502);
+    assert.equal(adds, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+    server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+  }
+});

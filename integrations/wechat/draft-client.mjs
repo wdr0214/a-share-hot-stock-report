@@ -51,6 +51,17 @@ export class WeChatClient {
     return { ok: true, draftAccess: true, totalCount: payload.total_count ?? null };
   }
 
+  async getDraft(mediaId) {
+    const payload = await this.request("/cgi-bin/draft/get", { media_id: mediaId });
+    const item = payload.news_item?.[0];
+    if (!item) throw new Error("微信未返回草稿内容");
+    return item;
+  }
+
+  async updateDraft(mediaId, article) {
+    return this.request("/cgi-bin/draft/update", { media_id: mediaId, index: 0, articles: article });
+  }
+
   async uploadCover(bytes, filename) {
     if (!/\.(png|jpe?g)$/i.test(filename) || bytes.length > 10 * 1024 * 1024) throw new Error("封面请使用不超过 10MB 的 PNG/JPEG 图片");
     const form = new FormData();
@@ -118,5 +129,48 @@ export async function saveDraftOnce({ date, article, client, store, previousSour
       await store.write(storeKey, state);
     }
     return { ok: true, date, status: "draft_verified", mediaId: state.mediaId, published: false };
+  });
+}
+
+const ARTICLE_FIELDS = ["title", "author", "digest", "content", "content_source_url", "thumb_media_id", "need_open_comment", "only_fans_can_comment"];
+const EDITABLE_FIELDS = ARTICLE_FIELDS.filter(field => field !== "need_open_comment" && field !== "only_fans_can_comment");
+
+function pickArticleFields(item) {
+  const article = {};
+  for (const field of ARTICLE_FIELDS) if (item[field] !== undefined) article[field] = item[field];
+  article.need_open_comment = article.need_open_comment ?? 0;
+  article.only_fans_can_comment = article.only_fans_can_comment ?? 0;
+  return article;
+}
+
+function assertDraftKey(storeKey) {
+  if (!/^(weekly-)?\d{4}-\d{2}-\d{2}$/.test(storeKey || "")) throw new Error("草稿 key 无效");
+}
+
+export async function getDraftByKey({ storeKey, client, store }) {
+  assertDraftKey(storeKey);
+  const state = await store.read(storeKey);
+  if (!state?.mediaId) throw new Error(`草稿不存在：${storeKey} 没有已建草稿记录`);
+  const item = await client.getDraft(state.mediaId);
+  return { ok: true, key: storeKey, mediaId: state.mediaId, status: state.status || null, article: pickArticleFields(item) };
+}
+
+export async function updateDraftByKey({ storeKey, changes, client, store }) {
+  assertDraftKey(storeKey);
+  const updatedFields = EDITABLE_FIELDS.filter(field => changes[field] !== undefined);
+  if (!updatedFields.length) throw new Error("没有可更新的字段");
+  return store.exclusive(storeKey, async () => {
+    const state = await store.read(storeKey);
+    if (!state?.mediaId) throw new Error(`草稿不存在：${storeKey} 没有已建草稿记录`);
+    if (state.status === "creating") throw new Error("上一次创建草稿的结果未知，请先在公众号草稿箱核对");
+    const merged = pickArticleFields(await client.getDraft(state.mediaId));
+    for (const field of updatedFields) merged[field] = changes[field];
+    if (!String(merged.title || "").trim() || !merged.content || !merged.thumb_media_id) throw new Error("更新后草稿缺少 title、content 或 thumb_media_id");
+    await client.updateDraft(state.mediaId, merged);
+    const readback = await client.getDraft(state.mediaId);
+    if (readback.title !== merged.title || !readback.content) throw new Error("草稿已更新，但读取核验失败；请在后台核对");
+    const fingerprint = createHash("sha256").update(JSON.stringify(merged)).digest("hex");
+    await store.write(storeKey, { ...state, fingerprint, status: "verified", verifiedAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    return { ok: true, key: storeKey, mediaId: state.mediaId, status: "draft_updated", updatedFields, title: merged.title, published: false };
   });
 }

@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { createArticle, loadReport, shanghaiDate, LEGACY_REPORT_URL, REPORT_URL, REPORT_SCHEMA_VERSION } from "./etf-article.mjs";
-import { FileDraftStore, WeChatClient, saveDraftOnce } from "./draft-client.mjs";
+import { FileDraftStore, WeChatClient, saveDraftOnce, getDraftByKey, updateDraftByKey } from "./draft-client.mjs";
 import { GitHubDraftStore } from "./github-store.mjs";
 import { selectThumbMediaId, coverConfiguration } from "./cover-selector.mjs";
 
@@ -24,7 +24,7 @@ export function createDraftServer(env = process.env, { loadReportImpl = loadRepo
     if (req.method === "GET" && req.url === "/health") return reply(200, { ok: true, service: "etf-wechat-draft", mode: "draft_only", authMode, stateBackend, ...coverConfiguration(env), readMorePage: REPORT_URL, reportSchemaVersion: REPORT_SCHEMA_VERSION, reportFetchVersion: "dual-source-retry-v1" });
     const provided = Buffer.from(String(req.headers.authorization || ""));
     if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) return reply(401, { ok: false, error: "Unauthorized" });
-    if (req.method !== "POST" || !["/draft", "/check", "/cover", "/draft-article"].includes(req.url)) return reply(404, { ok: false });
+    if (req.method !== "POST" || !["/draft", "/check", "/cover", "/draft-article", "/draft-get", "/draft-update"].includes(req.url)) return reply(404, { ok: false });
     let stage = "request";
     try {
       if (req.url === "/check") return reply(200, await client.checkDraftAccess());
@@ -36,13 +36,33 @@ export function createDraftServer(env = process.env, { loadReportImpl = loadRepo
         return reply(200, { ok: true, ...await client.uploadCover(Buffer.concat(chunks), type === "image/png" ? "cover.png" : "cover.jpg") });
       }
       let body = "";
-      const limit = req.url === "/draft-article" ? 128 * 1024 : 2048;
+      const limit = ["/draft-article", "/draft-update"].includes(req.url) ? 128 * 1024 : 2048;
       for await (const chunk of req) {
         body += chunk;
         if (body.length > limit) return reply(413, { ok: false, error: "Request too large" });
       }
       let input;
       try { input = JSON.parse(body); } catch { return reply(400, { ok: false, error: "Invalid JSON" }); }
+      if (req.url === "/draft-get") {
+        stage = "get_draft";
+        return reply(200, await getDraftByKey({ storeKey: String(input.key || ""), client, store }));
+      }
+      if (req.url === "/draft-update") {
+        stage = "validate_update";
+        const changes = {};
+        if (input.title !== undefined) changes.title = String(input.title).trim();
+        if (input.author !== undefined) changes.author = String(input.author).slice(0, 8);
+        if (input.digest !== undefined) changes.digest = String(input.digest).slice(0, 120);
+        if (input.content !== undefined) changes.content = String(input.content);
+        if (input.content_source_url !== undefined) changes.content_source_url = String(input.content_source_url);
+        if (input.thumb_media_id !== undefined) changes.thumb_media_id = String(input.thumb_media_id);
+        if (!Object.keys(changes).length) return reply(400, { ok: false, error: "至少提供一个要更新的字段（title/author/digest/content/content_source_url/thumb_media_id）" });
+        if (changes.title !== undefined && !changes.title) return reply(400, { ok: false, error: "title 不能为空" });
+        if (changes.content !== undefined && !changes.content) return reply(400, { ok: false, error: "content 不能为空" });
+        if (changes.thumb_media_id !== undefined && !changes.thumb_media_id) return reply(400, { ok: false, error: "thumb_media_id 不能为空" });
+        stage = "update_draft";
+        return reply(200, await updateDraftByKey({ storeKey: String(input.key || ""), changes, client, store }));
+      }
       if (req.url === "/draft-article") {
         stage = "validate_article";
         const key = String(input.key || "");
@@ -66,6 +86,8 @@ export function createDraftServer(env = process.env, { loadReportImpl = loadRepo
       reply(200, await saveDraftOnce({ date, article, client, store, previousSourceUrl: LEGACY_REPORT_URL }));
     } catch (error) {
       const message = String(error.message);
+      if (message.startsWith("草稿不存在")) return reply(404, { ok: false, error: message });
+      if (message === "草稿 key 无效") return reply(400, { ok: false, error: message });
       const stateHttp = message.match(/草稿去重存储 HTTP (\d{3})/);
       const wechatCode = message.match(/微信接口错误 (\d+)/);
       const reportHttp = message.match(/ETF 报告读取失败 HTTP (\d{3})/);
