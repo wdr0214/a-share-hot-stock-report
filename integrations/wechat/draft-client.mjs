@@ -187,7 +187,7 @@ export async function updateDraftByKey({ storeKey, changes, client, store }) {
     if (readback.title !== merged.title || !readback.content) throw new Error("草稿已更新，但读取核验失败；请在后台核对");
     const fingerprint = createHash("sha256").update(JSON.stringify(merged)).digest("hex");
     const superseded = method === "replace" ? [...new Set([...(state.supersededMediaIds || []), ...(state.replacedFrom ? [state.replacedFrom] : []), ...(duplicateLeft ? [state.mediaId] : [])])].filter(id => id && id !== mediaId) : (state.supersededMediaIds || []);
-    await store.write(storeKey, { ...state, mediaId, fingerprint, status: "verified", verifiedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), supersededMediaIds: superseded, ...(method === "replace" ? { replacedFrom: state.mediaId } : {}) });
+    await store.write(storeKey, { ...state, mediaId, fingerprint, status: "verified", verifiedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), supersededMediaIds: superseded, ...(method === "replace" && duplicateLeft ? { replacedFrom: state.mediaId } : {}) });
     return { ok: true, key: storeKey, mediaId, status: "draft_updated", method, duplicateLeft, updatedFields, title: merged.title, published: false };
   });
 }
