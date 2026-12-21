@@ -186,7 +186,8 @@ export async function updateDraftByKey({ storeKey, changes, client, store }) {
     const readback = await client.getDraft(mediaId);
     if (readback.title !== merged.title || !readback.content) throw new Error("草稿已更新，但读取核验失败；请在后台核对");
     const fingerprint = createHash("sha256").update(JSON.stringify(merged)).digest("hex");
-    await store.write(storeKey, { ...state, mediaId, fingerprint, status: "verified", verifiedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), ...(method === "replace" ? { replacedFrom: state.mediaId } : {}) });
+    const superseded = method === "replace" ? [...new Set([...(state.supersededMediaIds || []), ...(state.replacedFrom ? [state.replacedFrom] : []), ...(duplicateLeft ? [state.mediaId] : [])])].filter(id => id && id !== mediaId) : (state.supersededMediaIds || []);
+    await store.write(storeKey, { ...state, mediaId, fingerprint, status: "verified", verifiedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), supersededMediaIds: superseded, ...(method === "replace" ? { replacedFrom: state.mediaId } : {}) });
     return { ok: true, key: storeKey, mediaId, status: "draft_updated", method, duplicateLeft, updatedFields, title: merged.title, published: false };
   });
 }
@@ -195,6 +196,7 @@ async function deleteDraftWithRetry(client, mediaId, { attempts = 3, waitImpl = 
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try { await client.deleteDraft(mediaId); return true; }
     catch (error) {
+      if (String(error.message).includes("微信接口错误 40007")) return true;
       if (String(error.message) !== "微信接口 HTTP 502" || attempt === attempts) return false;
       await waitImpl(attempt * 2000);
     }
@@ -202,16 +204,17 @@ async function deleteDraftWithRetry(client, mediaId, { attempts = 3, waitImpl = 
   return false;
 }
 
-export async function deleteSupersededDraft({ storeKey, client, store }) {
+export async function deleteSupersededDraft({ storeKey, client, store, mediaIds = [] }) {
   assertDraftKey(storeKey);
   return store.exclusive(storeKey, async () => {
     const state = await store.read(storeKey);
     if (!state?.mediaId) throw new Error(`草稿不存在：${storeKey} 没有已建草稿记录`);
-    if (!state.replacedFrom || state.replacedFrom === state.mediaId) return { ok: true, key: storeKey, deleted: false, reason: "no_superseded_draft" };
-    const deleted = await deleteDraftWithRetry(client, state.replacedFrom);
-    if (!deleted) return { ok: true, key: storeKey, deleted: false, duplicateLeft: true, supersededMediaId: state.replacedFrom };
+    const targets = [...new Set([...(state.supersededMediaIds || []), ...(state.replacedFrom ? [state.replacedFrom] : []), ...mediaIds])].filter(id => id && id !== state.mediaId);
+    if (!targets.length) return { ok: true, key: storeKey, deleted: false, reason: "no_superseded_draft" };
+    const remaining = [];
+    for (const id of targets) if (!(await deleteDraftWithRetry(client, id))) remaining.push(id);
     const { replacedFrom, ...rest } = state;
-    await store.write(storeKey, rest);
-    return { ok: true, key: storeKey, deleted: true, supersededMediaId: replacedFrom };
+    await store.write(storeKey, { ...rest, supersededMediaIds: remaining });
+    return { ok: true, key: storeKey, deleted: remaining.length < targets.length, deletedCount: targets.length - remaining.length, duplicateLeft: remaining.length > 0, remaining };
   });
 }

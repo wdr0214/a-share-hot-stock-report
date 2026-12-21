@@ -49,7 +49,8 @@ export function createDraftServer(env = process.env, { loadReportImpl = loadRepo
       }
       if (req.url === "/draft-delete") {
         stage = "delete_draft";
-        return reply(200, await deleteSupersededDraft({ storeKey: String(input.key || ""), client, store }));
+        const mediaIds = Array.isArray(input.media_ids) ? input.media_ids.map(String).filter(Boolean).slice(0, 20) : [];
+        return reply(200, await deleteSupersededDraft({ storeKey: String(input.key || ""), client, store, mediaIds }));
       }
       if (req.url === "/draft-update") {
         stage = "validate_update";

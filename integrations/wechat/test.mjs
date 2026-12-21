@@ -415,9 +415,12 @@ test("POST /draft-update falls back to add-then-delete replace when the sidecar 
     assert.equal(drafts.has("media-2"), true);
     deleteFails = false;
     const cleaned = await (await post("/draft-delete", { key: "weekly-2026-12-21" })).json();
-    assert.equal(cleaned.deleted, true); assert.equal(cleaned.supersededMediaId, "media-2"); assert.equal(drafts.has("media-2"), false);
+    assert.equal(cleaned.deleted, true); assert.equal(cleaned.deletedCount, 1); assert.deepEqual(cleaned.remaining, []); assert.equal(drafts.has("media-2"), false); assert.equal(drafts.has("media-1"), false);
     const cleanedAgain = await (await post("/draft-delete", { key: "weekly-2026-12-21" })).json();
     assert.equal(cleanedAgain.deleted, false); assert.equal(cleanedAgain.reason, "no_superseded_draft");
+    drafts.set("orphan-1", { title: "孤儿草稿" });
+    const orphanCleaned = await (await post("/draft-delete", { key: "weekly-2026-12-21", media_ids: ["orphan-1", "media-3"] })).json();
+    assert.equal(orphanCleaned.deletedCount, 1); assert.equal(drafts.has("orphan-1"), false); assert.equal(drafts.has("media-3"), true);
   } finally {
     globalThis.fetch = realFetch;
     server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
