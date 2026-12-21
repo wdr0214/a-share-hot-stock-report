@@ -62,6 +62,10 @@ export class WeChatClient {
     return this.request("/cgi-bin/draft/update", { media_id: mediaId, index: 0, articles: article });
   }
 
+  async deleteDraft(mediaId) {
+    return this.request("/cgi-bin/draft/delete", { media_id: mediaId });
+  }
+
   async uploadCover(bytes, filename) {
     if (!/\.(png|jpe?g)$/i.test(filename) || bytes.length > 10 * 1024 * 1024) throw new Error("封面请使用不超过 10MB 的 PNG/JPEG 图片");
     const form = new FormData();
@@ -166,11 +170,23 @@ export async function updateDraftByKey({ storeKey, changes, client, store }) {
     const merged = pickArticleFields(await client.getDraft(state.mediaId));
     for (const field of updatedFields) merged[field] = changes[field];
     if (!String(merged.title || "").trim() || !merged.content || !merged.thumb_media_id) throw new Error("更新后草稿缺少 title、content 或 thumb_media_id");
-    await client.updateDraft(state.mediaId, merged);
-    const readback = await client.getDraft(state.mediaId);
+    let mediaId = state.mediaId, method = "update", duplicateLeft = false;
+    try {
+      await client.updateDraft(state.mediaId, merged);
+    } catch (error) {
+      // The cloudrun OpenAPI sidecar answers draft/update with HTTP 502 while
+      // draft/add, draft/get and draft/delete work; fall back to replacing the
+      // draft (add the merged article first, then delete the old one).
+      if (String(error.message) !== "微信接口 HTTP 502") throw error;
+      const created = await client.request("/cgi-bin/draft/add", { articles: [merged] });
+      if (!created.media_id) throw new Error("微信未返回草稿 media_id，请核对后台");
+      mediaId = created.media_id; method = "replace";
+      try { await client.deleteDraft(state.mediaId); } catch { duplicateLeft = true; }
+    }
+    const readback = await client.getDraft(mediaId);
     if (readback.title !== merged.title || !readback.content) throw new Error("草稿已更新，但读取核验失败；请在后台核对");
     const fingerprint = createHash("sha256").update(JSON.stringify(merged)).digest("hex");
-    await store.write(storeKey, { ...state, fingerprint, status: "verified", verifiedAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
-    return { ok: true, key: storeKey, mediaId: state.mediaId, status: "draft_updated", updatedFields, title: merged.title, published: false };
+    await store.write(storeKey, { ...state, mediaId, fingerprint, status: "verified", verifiedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), ...(method === "replace" ? { replacedFrom: state.mediaId } : {}) });
+    return { ok: true, key: storeKey, mediaId, status: "draft_updated", method, duplicateLeft, updatedFields, title: merged.title, published: false };
   });
 }

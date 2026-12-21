@@ -383,3 +383,39 @@ test("POST /draft-update edits an existing draft in place and keeps dedup state 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("POST /draft-update falls back to add-then-delete replace when the sidecar 502s draft/update", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "etf-wechat-replace-test-"));
+  const realFetch = globalThis.fetch;
+  const drafts = new Map(); let adds = 0, deletes = 0, deleteFails = false;
+  globalThis.fetch = async (url, opts) => {
+    if (String(url).startsWith("http://127.0.0.1:")) return realFetch(url, opts);
+    if (String(url).includes("stable_token")) return { ok: true, json: async () => ({ access_token: "tok", expires_in: 7200 }) };
+    if (String(url).includes("/draft/add")) { adds++; const article = JSON.parse(opts.body).articles[0]; const id = `media-${adds}`; drafts.set(id, { ...article }); return { ok: true, json: async () => ({ errcode: 0, media_id: id }) }; }
+    if (String(url).includes("/draft/get")) { const item = drafts.get(JSON.parse(opts.body).media_id); return { ok: true, json: async () => ({ news_item: item ? [{ ...item }] : [] }) }; }
+    if (String(url).includes("/draft/update")) return { ok: false, status: 502 };
+    if (String(url).includes("/draft/delete")) { if (deleteFails) return { ok: false, status: 502 }; deletes++; drafts.delete(JSON.parse(opts.body).media_id); return { ok: true, json: async () => ({ errcode: 0 }) }; }
+    throw new Error(`unexpected upstream call ${url}`);
+  };
+  const server = createDraftServer({ WECHAT_APP_ID: "test-app", WECHAT_APP_SECRET: "test-secret", WECHAT_DRAFT_BRIDGE_SECRET: "test-auth", WECHAT_STATE_DIR: dir });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const post = (path, body) => fetch(url + path, { method: "POST", headers: { Authorization: "Bearer test-auth", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  try {
+    const good = { key: "2026-12-21", title: "轮动标题", author: "ETF大轮动", digest: "摘要", content: "<p>正文</p>", thumb_media_id: "thumb-1" };
+    assert.equal((await (await post("/draft-article", { ...good, key: "weekly-2026-12-21" })).json()).status, "draft_verified");
+    const replaced = await (await post("/draft-update", { key: "weekly-2026-12-21", title: "改后标题" })).json();
+    assert.equal(replaced.status, "draft_updated"); assert.equal(replaced.method, "replace"); assert.equal(replaced.duplicateLeft, false);
+    assert.equal(replaced.mediaId, "media-2"); assert.equal(deletes, 1); assert.equal(drafts.has("media-1"), false);
+    const after = await (await post("/draft-get", { key: "weekly-2026-12-21" })).json();
+    assert.equal(after.mediaId, "media-2"); assert.equal(after.article.title, "改后标题"); assert.equal(after.article.content, "<p>正文</p>");
+    deleteFails = true;
+    const again = await (await post("/draft-update", { key: "weekly-2026-12-21", digest: "新摘要" })).json();
+    assert.equal(again.status, "draft_updated"); assert.equal(again.method, "replace"); assert.equal(again.duplicateLeft, true); assert.equal(again.mediaId, "media-3");
+    assert.equal(drafts.has("media-2"), true);
+  } finally {
+    globalThis.fetch = realFetch;
+    server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+  }
+});
