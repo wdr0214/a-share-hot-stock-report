@@ -2,6 +2,45 @@
   "lateReports": [
     {
       "type": "late",
+      "date": "2026-12-23",
+      "generatedAt": "2026-12-23T06:51:27.109Z",
+      "status": "ok",
+      "totalCandidates": 2395,
+      "stocks": [
+        {
+          "rank": 1,
+          "symbol": "SZ002242",
+          "name": "九阳股份",
+          "heatScore": 122
+        },
+        {
+          "rank": 2,
+          "symbol": "SZ002197",
+          "name": "证通电子",
+          "heatScore": 119
+        },
+        {
+          "rank": 3,
+          "symbol": "SZ002017",
+          "name": "东信和平",
+          "heatScore": 119
+        },
+        {
+          "rank": 4,
+          "symbol": "SZ002086",
+          "name": "东方海洋",
+          "heatScore": 117
+        },
+        {
+          "rank": 5,
+          "symbol": "SZ002889",
+          "name": "东方嘉盛",
+          "heatScore": 114
+        }
+      ]
+    },
+    {
+      "type": "late",
       "date": "2026-12-18",
       "generatedAt": "2026-12-18T06:50:58.198Z",
       "status": "ok",
