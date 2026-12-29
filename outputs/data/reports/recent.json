@@ -3552,6 +3552,19 @@
   ],
   "etfRotationReports": [
     {
+      "date": "2026-12-29",
+      "generatedAt": "2026-12-29T06:50:28.378Z",
+      "status": "ok",
+      "netValue": 0.8729516922841977,
+      "holding": {
+        "symbol": "SZ159941",
+        "name": "纳指ETF",
+        "shares": 0.5284211212374078,
+        "entryPrice": 1.63,
+        "entryDate": "2026-12-21"
+      }
+    },
+    {
       "date": "2026-12-28",
       "generatedAt": "2026-12-28T06:50:25.122Z",
       "status": "ok",
