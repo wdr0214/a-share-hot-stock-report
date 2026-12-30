@@ -1,7 +1,7 @@
 {
   "type": "etf-rotation",
-  "date": "2026-12-29",
-  "generatedAt": "2026-12-29T06:50:28.378Z",
+  "date": "2026-12-30",
+  "generatedAt": "2026-12-30T06:50:26.394Z",
   "executionTime": "14:50",
   "executionPriceBasis": "intraday_quote",
   "status": "ok",
@@ -13,41 +13,41 @@
     {
       "symbol": "SZ159915",
       "name": "创业板ETF",
-      "price": 2.211,
+      "price": 2.21,
       "quoteSource": "Eastmoney",
-      "quoteTime": "2026-12-29T06:50:51.000Z",
-      "momentum20Pct": -11.06194690265488,
-      "ma28": 2.33875,
+      "quoteTime": "2026-12-30T06:50:27.000Z",
+      "momentum20Pct": -11.600000000000001,
+      "ma28": 2.335428571428572,
       "aboveMa28": false
     },
     {
       "symbol": "SH510300",
       "name": "沪深300ETF",
-      "price": 3.987,
+      "price": 4.027,
       "quoteSource": "Eastmoney",
-      "quoteTime": "2026-12-29T06:50:49.000Z",
-      "momentum20Pct": -4.135609521519589,
-      "ma28": 4.06125,
+      "quoteTime": "2026-12-30T06:50:27.000Z",
+      "momentum20Pct": -2.987231992291006,
+      "ma28": 4.058678571428572,
       "aboveMa28": false
     },
     {
       "symbol": "SH518880",
       "name": "黄金ETF",
-      "price": 7.384,
+      "price": 7.278,
       "quoteSource": "Eastmoney",
-      "quoteTime": "2026-12-29T06:50:49.000Z",
-      "momentum20Pct": -0.3643233031979388,
-      "ma28": 7.470357142857141,
+      "quoteTime": "2026-12-30T06:50:28.000Z",
+      "momentum20Pct": -0.9526401741970644,
+      "ma28": 7.462285714285714,
       "aboveMa28": false
     },
     {
       "symbol": "SZ159941",
       "name": "纳指ETF",
-      "price": 1.652,
+      "price": 1.645,
       "quoteSource": "Eastmoney",
-      "quoteTime": "2026-12-29T06:50:51.000Z",
-      "momentum20Pct": 4.09577819785759,
-      "ma28": 1.5763571428571426,
+      "quoteTime": "2026-12-30T06:50:27.000Z",
+      "momentum20Pct": 3.5894206549118346,
+      "ma28": 1.5778571428571426,
       "aboveMa28": true
     },
     {
@@ -55,26 +55,26 @@
       "name": "中国互联网ETF",
       "price": 0.868,
       "quoteSource": "Eastmoney",
-      "quoteTime": "2026-12-29T06:50:51.000Z",
-      "momentum20Pct": -1.0262257696693282,
-      "ma28": 0.87075,
+      "quoteTime": "2026-12-30T06:50:26.000Z",
+      "momentum20Pct": -0.3444316877152701,
+      "ma28": 0.8707500000000001,
       "aboveMa28": false
     },
     {
       "symbol": "SH511260",
       "name": "十年国债ETF",
-      "price": 134.761,
+      "price": 134.888,
       "quoteSource": "Eastmoney",
-      "quoteTime": "2026-12-29T06:50:50.000Z",
-      "momentum20Pct": -1.1008297087536751,
-      "ma28": 136.12189102172852,
+      "quoteTime": "2026-12-30T06:50:28.000Z",
+      "momentum20Pct": -1.0555502578359335,
+      "ma28": 136.07910714285714,
       "aboveMa28": false
     }
   ],
   "leader": {
     "symbol": "SZ159941",
     "name": "纳指ETF",
-    "momentum20Pct": 4.09577819785759,
+    "momentum20Pct": 3.5894206549118346,
     "aboveMa28": true
   },
   "holding": {
@@ -85,7 +85,7 @@
     "entryDate": "2026-12-21"
   },
   "rebalance": [],
-  "netValue": 0.8729516922841977,
+  "netValue": 0.8692527444355359,
   "portfolioHistory": [
     {
       "date": "2026-08-25",
@@ -860,6 +860,13 @@
     {
       "date": "2026-12-29",
       "netValue": 0.8729516922841977,
+      "holding": "SZ159941",
+      "rebalanced": false,
+      "trades": []
+    },
+    {
+      "date": "2026-12-30",
+      "netValue": 0.8692527444355359,
       "holding": "SZ159941",
       "rebalanced": false,
       "trades": []
